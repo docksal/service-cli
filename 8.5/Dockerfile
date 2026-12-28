@@ -87,7 +87,7 @@ RUN set -xe; \
 # TODO: Replace gosu with sudo/su in startup.sh
 ENV \
 	GOSU_VERSION=1.13 \
-	GOMPLATE_VERSION=5.3.0
+	GOMPLATE_VERSION=5.3.3
 RUN set -xe; \
 	# Install gosu and give access to the docker user primary group to use it.
 	# gosu is used instead of sudo to start the main container process (pid 1) in a docker friendly way.
@@ -162,15 +162,15 @@ RUN set -xe; \
 ENV \
 	COMPOSER_DEFAULT_VERSION=2 \
 	COMPOSER_VERSION=1.10.28 \
-	COMPOSER2_VERSION=2.11.2 \
+	COMPOSER2_VERSION=2.11.4 \
 	DRUSH_VERSION=8.5.0 \
 	DRUPAL_CONSOLE_LAUNCHER_VERSION=1.9.7 \
 	WPCLI_VERSION=2.12.0 \
-	PLATFORMSH_CLI_VERSION=5.9.0 \
+	PLATFORMSH_CLI_VERSION=5.19.2 \
 	ACQUIA_CLI_VERSION=4.2.1 \
 	TERMINUS_VERSION=4.3.3 \
 	JQ_VERSION=1.8.2 \
-	YQ_VERSION=4.54.1
+	YQ_VERSION=4.55.1
 RUN set -xe; \
 	# Composer 1.x
 	curl -fsSL "https://github.com/composer/composer/releases/download/${COMPOSER_VERSION}/composer.phar" -o /usr/local/bin/composer1; \
@@ -183,7 +183,7 @@ RUN set -xe; \
 	# Wordpress CLI
 	curl -fsSL "https://github.com/wp-cli/wp-cli/releases/download/v${WPCLI_VERSION}/wp-cli-${WPCLI_VERSION}.phar" -o /usr/local/bin/wp; \
 	# Platform.sh CLI
-	curl -fsSL "https://github.com/platformsh/cli/releases/download/${PLATFORMSH_CLI_VERSION}/platform_${PLATFORMSH_CLI_VERSION}_linux_${TARGETARCH}.tar.gz" -o /tmp/platform.tar.gz; \
+	curl -fsSL "https://github.com/upsun/cli/releases/download/v${PLATFORMSH_CLI_VERSION}/platform_${PLATFORMSH_CLI_VERSION}_linux_${TARGETARCH}.tar.gz" -o /tmp/platform.tar.gz; \
 	tar -xzf /tmp/platform.tar.gz -C /tmp && mv /tmp/platform /usr/local/bin/platform; rm -rf /tmp/*; \
 	# Acquia CLI
 	curl -fsSL "https://github.com/acquia/cli/releases/download/${ACQUIA_CLI_VERSION}/acli.phar" -o /usr/local/bin/acli; \
@@ -249,8 +249,8 @@ $HOME/.config/composer/vendor/phpcompatibility/phpcompatibility-paragonie/PHPCom
 
 # Node.js (installed as user)
 ENV \
-	NVM_VERSION=0.40.8 \
-	NODE_VERSION=24.22.1 \
+	NVM_VERSION=0.42.0 \
+	NODE_VERSION=24.24.0 \
 	# yarn v1 (classic) https://github.com/yarnpkg/yarn/releases
 	YARN_VERSION=1.22.22
 # Don't use -x here, as the output may be excessive
@@ -339,7 +339,7 @@ USER docker
 ARG HOME=/home/docker
 
 ENV \
-	CODE_SERVER_VERSION=4.141.0 \
+	CODE_SERVER_VERSION=4.151.0 \
 	VSCODE_GITLENS_VERSION=2026.10.200514 \
 	VSCODE_XDEBUG_VERSION=1.40.2 \
 	VSCODE_HOME="${HOME}/code-server"
