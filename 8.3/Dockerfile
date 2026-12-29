@@ -288,6 +288,8 @@ COPY config/supervisor /etc/supervisor/conf.d
 COPY startup.sh /opt/startup.sh
 COPY healthcheck.sh /opt/healthcheck.sh
 COPY ping-web.sh /opt/ping-web.sh
+COPY mysql-client.sh /opt/mysql-client.sh
+RUN for name in mysql mysqldump mariadb mariadb-dump; do ln -s /opt/mysql-client.sh /usr/local/bin/${name}; done
 # PHP default settings, global overrides and fpm overrides
 RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 COPY config/php/zz-php.ini /usr/local/etc/php/conf.d/zz-php.ini

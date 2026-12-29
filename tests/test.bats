@@ -280,6 +280,41 @@ _healthcheck_wait ()
 	make clean
 }
 
+@test "Check MySQL client" {
+	[[ $SKIP == 1 ]] && skip
+
+	### Setup ###
+	make start
+
+	run _healthcheck_wait
+	unset output
+
+	docker rm -vf "${NAME}-db" >/dev/null 2>&1 || true
+	docker run -d --name "${NAME}-db" -e MYSQL_ROOT_PASSWORD=root docksal/mysql:8.0
+	NAME="${NAME}-db" run _healthcheck_wait
+	unset output
+
+	### Tests ###
+
+	# MySQL uses a self-signed certificate. Credentials are passed the way drush does it (via --defaults-file)
+	host=$(docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${NAME}-db")
+	docker exec -u docker "$NAME" bash -c "printf '[client]\nuser=root\npassword=root\n' > /tmp/my.cnf && chmod 600 /tmp/my.cnf"
+	for client in mysql mariadb; do
+		run docker exec -u docker "$NAME" ${client} --defaults-file=/tmp/my.cnf --host="${host}" -Ne 'SELECT 1'
+		[[ "$output" == "1" ]]
+		unset output
+	done
+	for client in mysqldump mariadb-dump; do
+		run docker exec -u docker "$NAME" ${client} --defaults-file=/tmp/my.cnf --host="${host}" --no-data mysql user
+		echo "$output" | grep "Dump completed"
+		unset output
+	done
+
+	### Cleanup ###
+	docker rm -vf "${NAME}-db"
+	make clean
+}
+
 @test "Check config templates" {
 	[[ $SKIP == 1 ]] && skip
 
