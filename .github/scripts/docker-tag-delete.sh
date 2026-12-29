@@ -33,13 +33,9 @@ EOF
 }
 
 # Get auth token
-TOKEN=$(curl -s -H "Content-Type: application/json" -X POST -d "$(login_data)" "https://hub.docker.com/v2/users/login/" | jq -r .token)
+TOKEN=$(curl -fsS -H "Content-Type: application/json" -X POST -d "$(login_data)" "https://hub.docker.com/v2/users/login/" | jq -r .token)
 
-# Delete tag
-output=$(curl -sI "https://hub.docker.com/v2/repositories/${IMAGE}/tags/${TAG}/" \
+# Delete tag (-f makes curl return an error for HTTP response codes 400 and above)
+curl -fsS "https://hub.docker.com/v2/repositories/${IMAGE}/tags/${TAG}/" \
 	-H "Authorization: JWT ${TOKEN}" \
 	-X DELETE
-)
-
-# Return and error if HTTP response code is not 204
-echo "${output}" | grep -i "HTTP/1.1 204 No Content"
