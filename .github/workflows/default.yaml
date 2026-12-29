@@ -12,6 +12,10 @@ on:
       - "v*.*.*"
   workflow_dispatch: # Allow manually triggering a build
 
+# Runs for the same commit (e.g., master and a release tag) share intermediate image tags, so do not run them in parallel
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}
+
 defaults:
   run:
     shell: bash
@@ -80,7 +84,7 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Environment variables
         run: |
@@ -173,10 +177,12 @@ jobs:
     steps:
       -
         name: Setup Bats
-        uses: bats-core/bats-action@4.0.0
+        uses: bats-core/bats-action@4.1.0
+        with:
+          github-token: ${{ github.token }} # Anonymous GitHub API requests get rate limited
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Environment variables
         run: |
@@ -199,13 +205,15 @@ jobs:
           SECRET_PLATFORMSH_CLI_TOKEN: ${{ secrets.SECRET_PLATFORMSH_CLI_TOKEN }}
           SECRET_TERMINUS_TOKEN: ${{ secrets.SECRET_TERMINUS_TOKEN }}
         run: |
-          make test
-          ([[ $? == 0 ]] && echo "pass" || echo "fail") | tee ${{ github.workspace }}/test-results-${VERSION_PREFIX}${VERSION}-${ARCH}.txt
+          make test && result=pass || result=fail
+          echo "${result}" | tee ${{ github.workspace }}/test-results-${VERSION_PREFIX}${VERSION}-${ARCH}.txt
+          [[ "${result}" == "pass" ]]
       # Store tests results as an artifact (used by downstream jobs)
       # Note: Cannot use "::set-output name=var_name::var_value" as var_name would need to be dynamic here.
       # Dynamic variable names cannot be used when mapping step outputs to job outputs.
       # Step outputs cannot be accessed directly from other jobs. Dead end.
       - name: Store test results
+        if: ${{ !cancelled() }} # Failed results are needed downstream too
         uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ env.GIT_SHA7 }}-${{ env.VERSION_PREFIX }}${{ env.VERSION }}-${{ env.ARCH }}
@@ -236,7 +244,7 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Environment variables
         run: |
@@ -277,8 +285,6 @@ jobs:
           TAGS: |
             ${{ env.BUILD_IMAGE_TAG }}
             ${{ steps.docker_tags.outputs.tags }}
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }} # Needed for docker-tag-delete.sh
-          DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }} # Needed for docker-tag-delete.sh
         run: |
           set -xeuo pipefail
           IFS="${IFS}," # Also split strings by comma (in case list of tag is comma-separated)
@@ -290,7 +296,14 @@ jobs:
             docker manifest inspect ${tag}
             docker manifest push ${tag}
           done
-          # Clean up intermediate arch-specific image tags (DockerHub only)
-          # TODO: DISABLED. DOES NOT WORK RELIABLY.
-          #.github/scripts/docker-tag-delete.sh "${{ env.BUILD_IMAGE_TAG }}-${{ env.GIT_SHA7 }}-amd64"
-          #.github/scripts/docker-tag-delete.sh "${{ env.BUILD_IMAGE_TAG }}-${{ env.GIT_SHA7 }}-arm64"
+      -
+        # Clean up intermediate arch-specific image tags (DockerHub only)
+        name: Delete intermediate image tags
+        # Keep them if tests failed: re-running failed jobs needs them
+        if: needs.test.result == 'success'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
+        run: |
+          .github/scripts/docker-tag-delete.sh "${{ env.BUILD_IMAGE_TAG }}-${{ env.GIT_SHA7 }}-amd64"
+          .github/scripts/docker-tag-delete.sh "${{ env.BUILD_IMAGE_TAG }}-${{ env.GIT_SHA7 }}-arm64"

@@ -546,7 +546,12 @@ _healthcheck_wait ()
 
 	### Tests ###
 
-	run make logs
+	# code-server starts listening a few seconds after the container is reported healthy
+	for i in {1..30}; do
+		run make logs
+		[[ "$output" =~ "HTTP server listening on" ]] && break
+		sleep 1
+	done
 	echo "$output" | grep 'HTTP server listening on http://0\.0\.0\.0:8080'
 	unset output
 
